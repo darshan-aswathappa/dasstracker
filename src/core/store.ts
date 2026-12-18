@@ -133,11 +133,18 @@ export class Store {
     return result.changes > 0;
   }
 
-  /** Matched jobs that have not yet been notified. */
+  /**
+   * Matched jobs that have not yet been notified, minus those Jev ruled
+   * senior (more than 3 years). Jobs with no verdict — no stated band, Jev
+   * undecided, or Jev unreachable — still go out, so a classifier outage
+   * never silences the digest.
+   */
   unnotifiedMatched(): StoredJob[] {
     const rows = this.db
       .prepare(
-        `SELECT * FROM jobs WHERE matched = 1 AND notified_at IS NULL
+        `SELECT * FROM jobs
+         WHERE matched = 1 AND notified_at IS NULL
+           AND (entry_level IS NULL OR entry_level <> 0)
          ORDER BY posted_at DESC`,
       )
       .all();

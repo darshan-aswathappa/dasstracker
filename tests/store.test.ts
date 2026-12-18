@@ -55,6 +55,19 @@ describe('Store', () => {
     expect(pending.map((j) => j.cardId)).toEqual(['1']);
   });
 
+  it('unnotifiedMatched skips jobs ruled senior but keeps entry-level and unruled ones', () => {
+    store.insertJob(job('entry'), true, 'now');
+    store.insertJob(job('senior', { experience: '8 to 10 years' }), true, 'now');
+    store.insertJob(job('undecided', { experience: 'Not specified' }), true, 'now');
+    store.insertJob(job('unclassified', { experience: '' }), true, 'now');
+    store.setClassification('entry', true, 'ts');
+    store.setClassification('senior', false, 'ts');
+    store.setClassification('undecided', null, 'ts');
+
+    const ids = store.unnotifiedMatched().map((j) => j.cardId).sort();
+    expect(ids).toEqual(['entry', 'unclassified', 'undecided']);
+  });
+
   it('markNotified prevents re-notification (no duplicates)', () => {
     store.insertJob(job('1'), true, 'now');
     expect(store.unnotifiedMatched()).toHaveLength(1);
